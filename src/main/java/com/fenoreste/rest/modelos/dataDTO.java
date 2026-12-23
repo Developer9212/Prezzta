@@ -99,8 +99,11 @@ public class dataDTO {
     
     @JsonInclude(value = Include.NON_NULL)
     private String estado_civil;
+    @JsonInclude(value = Include.NON_NULL)
     private String nombre_conyuge;
+    @JsonInclude(value = Include.NON_NULL)
     private String nombre_empresa;
+    @JsonInclude(value = Include.NON_NULL)
     private double otros_gastos;
     
     @JsonInclude(value = Include.NON_NULL)

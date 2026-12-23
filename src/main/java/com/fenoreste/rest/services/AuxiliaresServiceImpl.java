@@ -31,6 +31,11 @@ public class AuxiliaresServiceImpl implements IAuxiliaresService {
 	public Integer totAutorizados(Integer idorigen, Integer idgrupo, Integer idsocio) {
 		return auxiliarRepository.totalAutorizados(idorigen, idgrupo, idsocio);
 	}
+	
+	@Override
+	public Integer totCapturados(Integer idorigen, Integer idgrupo, Integer idsocio) {
+		return auxiliarRepository.totalCapturados(idorigen, idgrupo, idsocio);
+	}
 
 	@Override
 	public Auxiliar buscarCuentaCorrienteMitras(Integer idorigen, Integer idgrupo, Integer idsocio) {

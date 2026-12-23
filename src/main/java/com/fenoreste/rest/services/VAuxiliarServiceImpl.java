@@ -14,7 +14,7 @@ public class VAuxiliarServiceImpl implements IVAuxiliaresService {
 	private VAuxiliarRepository auxiliarRepository;
 	
 	@Override
-	public Integer totRenovadoPorOgsIdproducto(PersonaPK pk, Integer idproducto,String periodo) {
+	public Integer totRenovadoPorOgsIdproducto(PersonaPK pk, Integer idproducto, String periodo) {
 		return auxiliarRepository.totalRenovadoPorOgsIdProductoPeriodoPagados(pk.getIdorigen(), pk.getIdgrupo(), pk.getIdsocio(), idproducto, periodo);
 	}
 
@@ -22,6 +22,11 @@ public class VAuxiliarServiceImpl implements IVAuxiliaresService {
 	public V_Auxiliares buscarGerencialPorOgsPeriodo(PersonaPK pk, Integer idproducto, String periodo) {
 		System.out.println("Personas pk:"+pk+",idproducto:"+idproducto+",periodo:"+periodo);
 		return auxiliarRepository.bucarGenerencialPagadoPorPeriodo(pk.getIdorigen(),pk.getIdgrupo(),pk.getIdsocio(), idproducto, periodo);
+	}
+	
+	@Override
+	public Integer totRenovadosOgs(PersonaPK pk, Integer idproducto, String periodo) {
+		return auxiliarRepository.totalRenovadosOgs(pk.getIdorigen(), pk.getIdgrupo(), pk.getIdsocio(), idproducto, periodo);
 	}
 
 }

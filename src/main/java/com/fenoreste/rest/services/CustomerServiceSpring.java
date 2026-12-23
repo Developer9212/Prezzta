@@ -475,7 +475,8 @@ public class CustomerServiceSpring {
 							log.info("El estado para la persona es: " + estado);
 							response.setEstado(estado.getNombre());//atributo estado
 							response.setCiudad(municipio.getNombre());//atributo ciudad
-							response.setDireccion(persona.getCalle() + " " + persona.getNumeroext()+","+colonia.getNombre()+","+municipio.getNombre()+","+estado.getNombre()+","+colonia.getCodigopostal());//atributo direccion
+							response.setDireccion(persona.getCalle() + " " + persona.getNumeroext() + "," + colonia.getNombre() + "," + municipio.getNombre() + "," +
+												  estado.getNombre() + "," + colonia.getCodigopostal());//atributo direccion
 							response.setCodigo_postal(colonia.getCodigopostal());//atributo codigo postal
 							response.setColonia(colonia.getNombre());
 						}
@@ -944,7 +945,10 @@ public class CustomerServiceSpring {
 									List<Trabajo> lista_trabajo_conyuge = trabajosService.findTrabajosActivosByOgs(referencia.getIdorigenr(), referencia.getIdgrupor(),
 																												   referencia.getIdsocior(), 1);
 									if (lista_trabajo_conyuge.size() > 0) {
-										cons_tr_con = trabajo.getConsecutivo();
+										for (int c = 0; c < lista_trabajo_conyuge.size(); c++) {
+											Trabajo trabajo_cony = lista_trabajo_conyuge.get(c);
+											cons_tr_con = trabajo_cony.getConsecutivo();
+										}
 									}
 									
 									Colonias colonia_conyuge = coloniaService.findById(persona_conyuge.getIdcolonia());
@@ -956,7 +960,8 @@ public class CustomerServiceSpring {
 									
 									
 									//Datos para trabajo conyuge
-									log.info("Vamos a buscar trabajo consecutivo para conyugue");
+									log.info("Vamos a buscar trabajo consecutivo para conyugue " + referencia.getIdorigenr() + "-" + referencia.getIdgrupor() + "-" +
+											 referencia.getIdsocior() + " --- " + cons_tr_con);
 									Trabajo trabajo_consec_conyuge = trabajosService.findTrabajoByOgsAndConsecutivo(referencia.getIdorigenr(), referencia.getIdgrupor(),
 																														 referencia.getIdsocior(), cons_tr_con);
 									log.info("El trabajo para conyugue es: " + trabajo_consec_conyuge);
@@ -1049,8 +1054,9 @@ public class CustomerServiceSpring {
 			
 										conyugue.setDomicilio_conyuge(direccion_completa);
 										
-										String domicilio_trabajo_completo_conyuge = trabajo_consec_conyuge.getCalle() + " " + trabajo_consec_conyuge.getNumero() +","+colonia_trabajo_conyuge.getNombre()+","+
-			                                    municipio_trabajo_conyuge.getNombre()+","+estado_trabajo_conyuge.getNombre()+","+colonia_trabajo_conyuge.getCodigopostal(); 
+										String domicilio_trabajo_completo_conyuge = trabajo_consec_conyuge.getCalle() + " " + trabajo_consec_conyuge.getNumero() + "," +
+																					colonia_trabajo_conyuge.getNombre() + "," + municipio_trabajo_conyuge.getNombre() + "," +
+																					estado_trabajo_conyuge.getNombre() + "," + colonia_trabajo_conyuge.getCodigopostal();
 										
 										conyugue.setDomicilio_empleo(domicilio_trabajo_completo_conyuge);
 										
@@ -1163,14 +1169,24 @@ public class CustomerServiceSpring {
 			prestamo = new PrestamoCreadoDTO();
 			ogsDTO ogs = new HerramientasUtil().ogs(num_socio);
 			//Obtenemos informacion que ya se valido
-			tmp_aperturas tmp_validacion = tmpService.buscar(ogs.getIdorigen(),ogs.getIdgrupo(),ogs.getIdsocio());
+			tmp_aperturas tmp_validacion = tmpService.buscar(ogs.getIdorigen(), ogs.getIdgrupo(), ogs.getIdsocio());
 			log.info("Vamos a buscar validaciones de ws 1...");
 			
 		    if (tmp_validacion != null) {
 		    	if (origen.getIdorigen() == 30200) {
 		    		log.info("Validando reglas csn");
+		    		//Integer auto_capt = 0;
+		    		
+		    		/*if (idproducto == 1) {
+						auto_capt = auxiliaresService.totAutorizados(ogs.getIdorigen(), ogs.getIdgrupo(), ogs.getIdsocio());
+					} else if (idproducto == 2) {
+						auto_capt = auxiliaresService.totCapturados(ogs.getIdorigen(), ogs.getIdgrupo(), ogs.getIdsocio());
+					}*/
+		    		
 		    		if (auxiliaresService.totAutorizados(ogs.getIdorigen(),ogs.getIdgrupo(),ogs.getIdsocio()) > 0) {
+		    		//if (auto_capt > 0) {
 		    			log.info("Autorizados es mayor a 0");
+		    			//log.info("Autorizados o Capturados es mayor a 0");
 		    			prestamo.setNota("Socio, actualmente ya cuentas con una solicitud iniciada, retoma el trámite "
 		    					+ "desde la liga que se te envío vía correo electrónico o si desea continuar su "
 		    					+ "trámite en línea, favor de comunicarse al 8183056900 ext 410 - 415, para más "
@@ -1195,9 +1211,33 @@ public class CustomerServiceSpring {
 					    					 "de las siguientes opciones: " + plazo.getPlazos());
 					    			return prestamo;
 					    		} else { //Si los plazos configurados concuerdan con el monto solicitado
-					    			//Validamos regla de apertura 10/10/2023
-					    			//
+					    			//Validamos cuantas veces se puede renovar en el mes
 					    			if (tmp_validacion.getTipoapertura().toUpperCase().contains("R")) {
+					    				//Obtenemos el periodo en curso
+					    				/*String periodo = new HerramientasUtil().periodo(origen.getFechatrabajo());
+					    				//Obtenemos producto renovacion
+					    				TablaPK producto_reno_pk = new TablaPK(idtabla, "apertura_prestamo_2");
+					    				Tabla producto_reno = tablasService.buscarPorId(producto_reno_pk);
+					    				
+					    				//Obtenemos cuantas veces a renovado el socio en el mes
+					    				Integer totalRenovados = vaAuxiliaresService.totRenovadosOgs(new PersonaPK(ogs.getIdorigen(), ogs.getIdgrupo(), ogs.getIdsocio()),
+					    																			 Integer.parseInt(producto_reno.getDato1()), periodo);
+					    				
+					    				//Obtenemos numero maximo de renovaciones en el mes
+					    				TablaPK maximo_reno_pk = new TablaPK(idtabla, "maximo_renovaciones_gerencial");
+					    				Tabla maximo_reno = tablasService.buscarPorId(maximo_reno_pk);
+					    				Integer maximoRenovaciones = Integer.parseInt(maximo_reno.getDato1());
+					    				
+					    				if (totalRenovados >= maximoRenovaciones) {
+					    					System.out.println("Ya no puede renovar en este mes");
+					    					
+					    					log.info("Supera el limite maximo de renovaciones en el mes: " + maximoRenovaciones);
+					    					prestamo.setNota("Supera el limite maximo de renovaciones en el mes: " + maximoRenovaciones);
+					    					return prestamo;
+										}
+					    				
+					    				System.out.println("Puede renovar");*/
+					    				
 					    				//Buscamos si hay producto de renovacion activo
 					    				TablaPK prestamo_ap_pk = null;
 					    				Tabla prestamo_ap = null; 
@@ -1264,6 +1304,8 @@ public class CustomerServiceSpring {
 					    					prestamo.setNota("Supera el limite maximo de renovaciones en el mes: " + totalRenovados);
 					    					return prestamo;
 					    				}
+					    				
+					    				System.out.println("Puede renovar");
 					    			}
 					    		}
 					    	} else {
@@ -1409,14 +1451,14 @@ public class CustomerServiceSpring {
 							prestamo.setFecha_vencimiento_pagare(String.valueOf(amortizacion_final.getVence()));
 							
 							/************* Resumen Siscore *************/
-							DetallesSiscore detallesSiscore = null;
+/***************************************************************************************							DetallesSiscore detallesSiscore = null;
 							if (origen.getIdorigen() == 30200) {
 								detallesSiscore = ResumenSiscoreCSN(creado_aux.getPk().getIdorigenp(), creado_aux.getPk().getIdproducto(),
 																	creado_aux.getPk().getIdauxiliar());
 								prestamo.setId_solicitud_siscore(String.valueOf(detallesSiscore.getIdsolicitud()));
 								prestamo.setResumen_calificacion_siscore(detallesSiscore);
 							}
-							
+*********************************************************************************************************/							
 							List<Amortizacion> cuotas = amortizacionesService.findAll(creado_aux.getPk().getIdorigenp(), creado_aux.getPk().getIdproducto(),
 																					  creado_aux.getPk().getIdauxiliar());
 							log.info("Total de amorizaciones: " + cuotas.size());
@@ -1481,17 +1523,8 @@ public class CustomerServiceSpring {
 							Producto producto = productoService.buscarPorId(creado_aux.getPk().getIdproducto());
 							prestamo.setTasa_anual(String.valueOf(producto.getTasaio() * 12));
 							
+							/*Variables nuevas SAN NICOLAS*/
 							if (origen.getIdorigen() == 30200) {
-								/*Variables nuevas SAN NICOLAS*/
-								
-								//cambiamos la variable monto_comision porque el campo montoautorizado esta 0 porque el opa esta en estatus autorizado
-								/*ComisionPrezzta comisionProducto = comisionPrezztaService.buscarPorId(creado_aux.getPk().getIdproducto());
-								Double comision = 0.0;
-								if(comisionProducto != null) {
-									comision = comisionProducto.getPorcentaje_comision() / 100;									
-									comision = creado_aux.getMontoautorizado().intValue() * comision;
-								}
-								prestamo.setMonto_comision(comision);*/
 								prestamo.setMonto_comision(creado_aux.getComision().doubleValue());
 								
 								prestamo.setTasa_moratoria(creado_aux.getTasaim().doubleValue() * 12);
@@ -1499,10 +1532,14 @@ public class CustomerServiceSpring {
 								prestamo.setAbonos(String.valueOf(cuotas.size()));
 								prestamo.setLegalario_sucursal_opa(origenesService.findOrigenById(Integer.parseInt(prestamo.getIdorigenp())).getNombre());
 								
-								
-								
 								Finalidad finalidadPrestamo = findalidaService.buscarPorId(creado_aux.getIdfinalidad());
 								prestamo.setFinalidad(finalidadPrestamo.getDescripcion());
+								
+								/*if (idproducto == 1) {
+									Auxiliar saldo_ahorro = auxiliaresService.AuxiliarByOgsIdproducto(ogs.getIdorigen(), ogs.getIdgrupo(), ogs.getIdsocio(), 110, 2);
+									BigDecimal linea_cal = saldo_ahorro.getSaldo().multiply(new BigDecimal("3"));
+									prestamo.setLinea_de_credito(linea_cal.toString());
+								}*/
 							}
 							
 							tmpService.eliminar(tmp_validacion);
